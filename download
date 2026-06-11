@@ -1,0 +1,124 @@
+# HourLogger — Setup & Deployment Guide
+
+A permanent, cloud-hosted hour tracking app backed by Supabase (database) and deployed on Vercel (free hosting).
+
+---
+
+## What You'll Need (all free)
+- A [Supabase](https://supabase.com) account
+- A [Vercel](https://vercel.com) account
+- A [GitHub](https://github.com) account
+- [Node.js](https://nodejs.org) installed on your computer (download the LTS version)
+
+---
+
+## Step 1 — Set Up Your Database (Supabase)
+
+1. Go to [supabase.com](https://supabase.com) and click **Start your project** → sign up free.
+2. Click **New project**, give it a name (e.g. `hourlogger`), choose a region close to you, set a password, click **Create new project**. Wait ~1 minute for it to spin up.
+3. In the left sidebar, click the **SQL Editor** icon (looks like `</>`).
+4. Click **New query** and paste this SQL, then click **Run**:
+
+```sql
+create table hour_entries (
+  id uuid default gen_random_uuid() primary key,
+  name text not null,
+  hours numeric not null,
+  date date not null,
+  note text default '',
+  created_at timestamptz default now()
+);
+
+-- Allow anyone with your anon key to read/write (fine for internal tools)
+alter table hour_entries enable row level security;
+
+create policy "Allow all" on hour_entries
+  for all using (true) with check (true);
+```
+
+5. In the left sidebar, click **Project Settings** (gear icon) → **API**.
+6. Copy two values — you'll need them soon:
+   - **Project URL** (looks like `https://abcdefgh.supabase.co`)
+   - **anon public** key (long string starting with `eyJ...`)
+
+---
+
+## Step 2 — Get the Code Running Locally
+
+1. Open a terminal (on Mac: search "Terminal"; on Windows: search "Command Prompt" or "PowerShell").
+2. Navigate to where you want the project:
+   ```bash
+   cd Desktop
+   ```
+3. Copy the `hourlogger` folder here (or wherever you saved it from Claude).
+4. Enter the project folder:
+   ```bash
+   cd hourlogger
+   ```
+5. Install dependencies:
+   ```bash
+   npm install
+   ```
+6. Create your environment file:
+   ```bash
+   cp .env.example .env
+   ```
+7. Open `.env` in any text editor and replace the placeholder values with your Supabase values from Step 1:
+   ```
+   VITE_SUPABASE_URL=https://your-actual-project-id.supabase.co
+   VITE_SUPABASE_ANON_KEY=eyJyour-actual-anon-key...
+   ```
+8. Start the app locally to test it:
+   ```bash
+   npm run dev
+   ```
+9. Open [http://localhost:5173](http://localhost:5173) in your browser. Log a test entry — if it saves and reloads, everything works! ✓
+
+---
+
+## Step 3 — Put It on GitHub
+
+1. Go to [github.com](https://github.com) → sign in → click the **+** in the top right → **New repository**.
+2. Name it `hourlogger`, set it to **Private** (recommended), click **Create repository**.
+3. Back in your terminal (inside the `hourlogger` folder), run these commands one by one:
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial commit"
+   git branch -M main
+   git remote add origin https://github.com/YOUR_USERNAME/hourlogger.git
+   git push -u origin main
+   ```
+   (Replace `YOUR_USERNAME` with your actual GitHub username.)
+
+---
+
+## Step 4 — Deploy to Vercel (Free Hosting)
+
+1. Go to [vercel.com](https://vercel.com) → sign up with your GitHub account.
+2. Click **Add New Project** → **Import Git Repository** → select `hourlogger`.
+3. Under **Environment Variables**, add these two (same values as your `.env` file):
+   - `VITE_SUPABASE_URL` → your Supabase project URL
+   - `VITE_SUPABASE_ANON_KEY` → your Supabase anon key
+4. Click **Deploy**. Wait ~1 minute.
+5. Vercel gives you a live URL like `https://hourlogger-abc123.vercel.app` — that's your permanent app! 🎉
+
+---
+
+## You're Done!
+
+- **Bookmark the Vercel URL** — accessible from any device, anywhere.
+- **Data is permanent** — stored in Supabase, never lost.
+- **Free forever** — Supabase free tier supports up to 500MB and 50,000 rows. Vercel free tier supports unlimited deploys.
+- **Updates**: Edit your code locally, run `git add . && git commit -m "update" && git push` and Vercel auto-deploys in ~30 seconds.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Missing Supabase environment variables" | Check your `.env` file has no extra spaces or quotes |
+| "Failed to load entries" | Confirm the SQL from Step 1 ran without errors in Supabase |
+| Vercel build fails | Make sure both environment variables are set in Vercel dashboard |
+| App loads but data doesn't save | Check Row Level Security policy was created in Step 1 |
